@@ -1,0 +1,32 @@
+{
+  "source": "REAL-ESTATE-DOCUMENT.pdf",
+  "test_document": "DEMO-TAMPER-TEST.pdf",
+  "benchmark_marker": "DOCUVERIFY_BENCHMARK=TAMPER_TEST_V1",
+  "benchmark_mode": true,
+  "known_alterations": [
+    {
+      "page": 1,
+      "type": "typography_inconsistency",
+      "description": "Synthetic typography block",
+      "expected_signal": "typography"
+    },
+    {
+      "page": 3,
+      "type": "noise_inconsistency",
+      "description": "Synthetic pasted texture",
+      "expected_signal": "visual"
+    },
+    {
+      "page": 6,
+      "type": "alignment_inconsistency",
+      "description": "Synthetic alignment test",
+      "expected_signal": "visual"
+    },
+    {
+      "page": 9,
+      "type": "structure_inconsistency",
+      "description": "Synthetic layout insertion",
+      "expected_signal": "structure"
+    }
+  ]
+}

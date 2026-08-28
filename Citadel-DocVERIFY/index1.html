@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DocuVerify — Email Verification</title>
+<meta name="description" content="Verify your email with a secure 6-digit code from DocuVerify." />
+<style>
+  :root{
+    --bg:#f5f7fb; --card:#ffffff; --ink:#0f1b2d; --muted:#5b6b83;
+    --blue:#123a8f; --blue-600:#1748b5; --blue-50:#eaf0fd;
+    --ok:#0f7a4a; --err:#b4232c; --line:#dfe5ef; --ring:#2f6bf3;
+  }
+  body.dark-theme{--bg:#09070f;--card:#171222;--ink:#faf7ff;--muted:#c1b8d2;--blue:#8b7bff;--blue-600:#a79bff;--blue-50:#2b2145;--line:#45375d;--ring:#b7adff;--ok:#66e2a0;--err:#ff8f9b}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    color:var(--ink);
+    background:radial-gradient(1000px 500px at 50% -10%,#e6edfb 0%,var(--bg) 60%)}
+  body.dark-theme{background:radial-gradient(900px 500px at 50% -12%,#302052 0%,#110c1c 48%,var(--bg) 100%)}
+  .card{width:100%;max-width:440px;background:var(--card);border:1px solid var(--line);
+    border-radius:18px;padding:32px 28px;box-shadow:0 18px 45px rgba(18,58,143,.10);
+    animation:rise .45s ease both}
+  body.dark-theme .card{box-shadow:0 18px 45px rgba(0,0,0,.42)}
+  @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  .brand{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:22px}
+  .brand span{font-weight:700;letter-spacing:.2px;font-size:1.05rem}
+  .login-signals{display:flex;justify-content:center;gap:14px;margin:-10px 0 20px;color:var(--muted);font-size:.68rem}
+  .login-signal{display:flex;align-items:center;gap:5px}.login-signal svg{width:16px;height:16px;color:var(--blue)}
+  h1{font-size:1.42rem;margin:0 0 8px;text-align:center;letter-spacing:-.02em}
+  p.sub{margin:0 0 22px;text-align:center;color:var(--muted);font-size:.93rem;line-height:1.5}
+  label{display:block;font-size:.82rem;font-weight:600;margin-bottom:6px;color:#28374d}
+  input[type=email]{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;
+    font-size:1rem;background:#fcfdff;color:var(--ink)}
+  body.dark-theme label{color:var(--ink)}
+  body.dark-theme input[type=email],body.dark-theme .otp input{background:#100c19;color:var(--ink);border-color:var(--line)}
+  body.dark-theme input::placeholder{color:#9589aa}
+  input:focus-visible,button:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
+  button{width:100%;padding:12px 14px;border-radius:10px;border:1px solid transparent;
+    font-size:.97rem;font-weight:600;cursor:pointer;transition:.18s}
+  .primary{background:var(--blue);color:#fff;margin-top:16px}
+  .primary:hover:not(:disabled){background:var(--blue-600);transform:translateY(-1px)}
+  .ghost{background:var(--blue-50);color:var(--blue);margin-top:10px}
+  .link{background:none;color:var(--muted);text-decoration:underline;margin-top:6px;font-weight:500}
+  button:disabled{opacity:.6;cursor:not-allowed}
+  .msg{margin-top:14px;font-size:.86rem;padding:10px 12px;border-radius:9px;display:none;line-height:1.4}
+  .msg.show{display:block;animation:rise .25s ease both}
+  .err{background:#fdeced;color:var(--err);border:1px solid #f6c9cc}
+  .ok{background:#e8f6ee;color:var(--ok);border:1px solid #bfe4cf}
+  .otp{display:flex;gap:8px;justify-content:space-between;margin:6px 0 4px}
+  .otp input{width:100%;aspect-ratio:1/1;text-align:center;font-size:1.3rem;font-weight:700;
+    border:1px solid var(--line);border-radius:10px;background:#fcfdff;color:var(--ink)}
+  .meta{text-align:center;color:var(--muted);font-size:.84rem;margin:14px 0 0}
+  .spinner{width:15px;height:15px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;
+    border-radius:50%;display:inline-block;vertical-align:-2px;margin-right:8px;animation:spin .7s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .hidden{display:none}
+  .tick{display:block;margin:0 auto 14px}
+  .tick circle{animation:pop .4s ease both}
+  .tick path{stroke-dasharray:40;stroke-dashoffset:40;animation:draw .5s .2s ease forwards}
+  @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+  @keyframes draw{to{stroke-dashoffset:0}}
+  .email-chip{display:block;text-align:center;font-weight:600;margin:0 0 18px;word-break:break-all}
+  @media(max-width:380px){.card{padding:24px 18px}.otp{gap:6px}}
+
+  /* ================= APP (post-login) ================= */
+  body.app-mode{display:block;place-items:initial;padding:0;background:var(--bg)}
+  body.app-mode > main.card{display:none}
+  #app{display:none}
+  body.app-mode #app{display:block}
+  .wrap{max-width:760px;margin:0 auto;padding:22px 18px 96px}
+  .topbar{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);padding:12px 18px}
+  .topbar .inner{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:9px}
+  .topbar span.name{font-weight:700}
+  .topbar .who{margin-left:auto;font-size:.78rem;color:var(--muted);max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .theme-toggle{width:auto;margin:0 0 0 8px;padding:7px 9px;background:transparent;color:var(--muted);font-size:1rem;line-height:1;border-color:transparent}
+  .theme-toggle:hover:not(:disabled){background:var(--blue-50);transform:none}
+  body.dark-theme .topbar,body.dark-theme nav.bottom{background:rgba(17,24,39,.94)}
+  body.dark-theme .stat,body.dark-theme .drop,body.dark-theme .findings li{background:#182235}
+  body.dark-theme .filerow,body.dark-theme .expl div{background:#202c3f}
+  body.dark-theme .ring i{background:var(--card)}
+  body.dark-theme .panel,body.dark-theme .home-stat,body.dark-theme .signal,body.dark-theme .source-card,body.dark-theme .demo-option,body.dark-theme .evidence-card,body.dark-theme .property-field,body.dark-theme .consistency-item{background:#171222;color:var(--ink)}
+  body.dark-theme .location-context{background:#171222}
+  body.dark-theme .filerow{background:#171222;color:var(--ink)}
+  .source-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .source-card{width:100%;padding:14px;text-align:left;border:1px solid var(--line);border-radius:12px;background:#fbfcff;color:var(--ink);font-size:.86rem}
+  .source-card:hover:not(:disabled){border-color:var(--ring);transform:translateY(-1px)}
+  .source-card strong,.source-card small{display:block}
+  .source-card small{margin-top:6px;color:var(--muted);line-height:1.35}
+  .source-status{margin:14px 0 0;color:#8a5a00;font-size:.84rem;font-weight:700}
+  .demo-options{display:grid;gap:8px}
+  .demo-option{width:100%;padding:10px 12px;text-align:left;background:transparent;color:var(--ink);border:1px solid var(--line);font-size:.86rem}
+  .demo-option:hover:not(:disabled){border-color:var(--ring);transform:none}
+  .evidence{display:grid;gap:7px;margin-top:14px;font-size:.88rem}
+  .evidence p{margin:0;color:var(--muted)}
+  .evidence strong{color:var(--ink)}
+  .modal-backdrop{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:18px;background:rgba(15,27,45,.48)}
+  .modal-backdrop.hidden{display:none}
+  .modal{width:min(100%,430px);padding:22px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 50px rgba(15,27,45,.25)}
+  .modal h2{margin:0 0 12px;font-size:1.2rem}.modal p{margin:8px 0;color:var(--muted);font-size:.9rem;line-height:1.45}.modal strong{color:var(--ink)}
+  .modal-actions{display:flex;gap:10px;margin-top:18px}.modal-actions button{margin:0}.modal-actions .ghost{margin-top:0}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;
+    box-shadow:0 10px 28px rgba(18,58,143,.06);margin-bottom:16px}
+  .panel h2{margin:0 0 6px;font-size:1.18rem;letter-spacing:-.01em}
+  .panel p.hint{margin:0 0 14px;color:var(--muted);font-size:.9rem;line-height:1.5}
+  .eyebrow{margin:0 0 14px;color:var(--blue);font-size:.76rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+  .confidence-line{margin:10px 0 0;font-size:.9rem;color:var(--muted)}
+  .confidence-line strong{color:var(--ink);text-transform:uppercase}
+  .assessment-note{margin:7px 0 0!important;font-size:.82rem!important}
+  .recommended-heading{margin-top:20px!important;font-size:1rem!important}
+  .final-assessment{margin:0;color:var(--ink);font-weight:700;line-height:1.5}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .stat{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fbfcff}
+  .stat b{display:block;font-size:1.15rem;margin-top:4px}
+  .stat small{color:var(--muted);font-size:.74rem;text-transform:uppercase;letter-spacing:.06em}
+  .drop{border:2px dashed #c2cee6;border-radius:14px;padding:30px 18px;text-align:center;background:#fbfcff;
+    cursor:pointer;transition:.18s}
+  .drop.over{border-color:var(--ring);background:var(--blue-50)}
+  .drop strong{display:block;margin-bottom:4px}
+  .drop small{color:var(--muted)}
+  .filerow{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:.9rem;
+    border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}
+  .filerow .fname{font-weight:600;word-break:break-all}
+  .filerow button{width:auto;padding:4px 8px;margin-left:auto;background:none;color:var(--err);font-size:.8rem}
+  .location-context{margin-top:16px;padding:13px 14px;border:1px solid var(--line);border-radius:11px;background:#fbfcff}
+  .location-context h3{margin:0 0 4px;font-size:.9rem}.location-context p{margin:0 0 10px;color:var(--muted);font-size:.82rem;line-height:1.4}
+  .location-action{width:auto;margin:0;padding:9px 12px;background:var(--blue-50);color:var(--blue);font-size:.82rem}
+  .location-action:hover:not(:disabled){background:var(--blue-50);transform:translateY(-1px)}
+  .location-skip{display:inline-block;margin:9px 0 0;padding:0;background:none;color:var(--muted);font-size:.78rem;text-decoration:underline}
+  .location-details{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin:10px 0;color:var(--muted);font-size:.8rem}
+  .location-details strong{color:var(--ink)}.location-remove{width:auto;margin:0;padding:0;background:none;color:var(--err);font-size:.78rem;text-decoration:underline}
+  .location-message{margin-top:8px!important;margin-bottom:0!important;color:var(--muted)!important}.location-demo-note{display:none;margin-top:8px!important;color:#8a5a00!important}
+  .verification-context{display:none;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+  .verification-context.show{display:block}.verification-context h3{margin:0 0 8px;font-size:.95rem}.verification-context p{margin:4px 0;color:var(--muted);font-size:.84rem}.maps-link{display:inline-block;margin-top:8px;color:var(--blue);font-size:.82rem;font-weight:600}
+  .home-hero{display:grid;grid-template-columns:1.25fr .75fr;gap:18px;align-items:stretch;background:linear-gradient(135deg,#102f73 0%,#123a8f 62%,#1d56a9 100%);color:#fff;border:0;overflow:hidden;position:relative}
+  .home-hero:after{content:"";position:absolute;width:190px;height:190px;right:-58px;top:-68px;border:1px solid rgba(255,255,255,.2);border-radius:50%;box-shadow:0 0 0 24px rgba(255,255,255,.04),0 0 0 48px rgba(255,255,255,.03)}
+  .home-kicker{margin:0 0 9px;color:#b9d4ff;font-size:.72rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}.home-hero h1{margin:0 0 8px;text-align:left;color:#fff;font-size:1.75rem;letter-spacing:-.03em}.home-hero p{max-width:430px;margin:0;color:#d8e6ff;font-size:.9rem;line-height:1.5}.home-hero .primary{position:relative;z-index:1;width:auto;margin:20px 0 0;padding:11px 17px;background:#fff;color:#123a8f}.home-hero .primary:hover:not(:disabled){background:#eef4ff;color:#102f73}.home-hero-visual{position:relative;z-index:1;display:grid;place-items:center;min-height:175px}.ai-orbit{width:142px;height:142px;border:1px solid rgba(255,255,255,.42);border-radius:50%;display:grid;place-items:center;box-shadow:0 0 0 13px rgba(255,255,255,.06),0 0 0 26px rgba(255,255,255,.04)}.ai-core{width:82px;height:82px;border-radius:22px;background:#fff;color:#123a8f;display:grid;place-items:center;box-shadow:0 12px 24px rgba(5,22,61,.25)}.ai-core svg{width:42px;height:42px}.home-stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.home-stat{border:1px solid var(--line);border-radius:11px;padding:13px;background:var(--card)}.home-stat small{display:block;color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em}.home-stat b{display:block;margin-top:7px;font-size:1.1rem}.home-stat span{display:block;margin-top:4px;color:var(--muted);font-size:.76rem}.signal-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}.signal{padding:11px;border:1px solid var(--line);border-radius:10px;background:#fbfcff}.signal i{display:block;width:8px;height:8px;margin-bottom:10px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px rgba(15,122,74,.1)}.signal strong{display:block;font-size:.8rem}.signal small{display:block;margin-top:4px;color:var(--muted);font-size:.72rem;line-height:1.35}.home-section-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.home-section-heading h2{margin-bottom:0}.home-section-heading span{color:var(--muted);font-size:.76rem}
+  .steps{list-style:none;padding:0;margin:8px 0 0;font-size:.92rem}
+  .steps li{display:flex;align-items:center;gap:9px;padding:7px 0;color:var(--muted);opacity:.45;transition:.25s}
+  .steps li.active{opacity:1;color:var(--ink)}
+  .steps li.done{opacity:1;color:var(--ok);font-weight:600}
+  .steps li .dot{width:16px;text-align:center}
+  .scoreband{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .ring{--v:0;width:110px;height:110px;border-radius:50%;display:grid;place-items:center;flex:none;
+    background:conic-gradient(var(--sc) calc(var(--v)*1%), #e9edf5 0)}
+  .ring i{width:84px;height:84px;border-radius:50%;background:#fff;display:grid;place-items:center;
+    font-style:normal;font-weight:800;font-size:1.45rem}
+  .badge{display:inline-block;padding:6px 12px;border-radius:999px;font-weight:700;font-size:.84rem;letter-spacing:.04em}
+  .badge.good{background:#e8f6ee;color:var(--ok);border:1px solid #bfe4cf}
+  .badge.bad{background:#fdeced;color:var(--err);border:1px solid #f6c9cc}
+  .metrics{margin-top:18px;display:grid;gap:11px}
+  .metric small{display:flex;align-items:center;justify-content:space-between;font-size:.82rem;font-weight:600;margin-bottom:4px}
+  .metric-label{display:flex;align-items:center;gap:5px}.metric-info{position:relative;width:20px!important;height:20px;padding:0!important;margin:0!important;border:0!important;background:transparent!important;color:var(--muted)!important;font-size:.8rem!important;line-height:1!important}.metric-info svg{display:block;width:15px;height:15px}.metric-info:hover,.metric-info:focus-visible{color:var(--blue)!important;transform:none!important}.metric-popover{position:absolute;left:0;top:24px;z-index:6;width:min(320px,calc(100vw - 56px));padding:10px 11px;border:1px solid var(--line);border-radius:9px;background:var(--card);box-shadow:0 9px 22px rgba(15,27,45,.15);font-size:.78rem;font-weight:400;line-height:1.45;text-align:left;white-space:normal}.metric-popover[hidden]{display:none}.metric-info:focus-visible .metric-popover,.metric-info:hover .metric-popover{display:block}
+  .bar{height:8px;border-radius:99px;background:#e9edf5;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:99px;transition:width .8s ease}
+  .findings{list-style:none;padding:0;margin:0;display:grid;gap:8px;font-size:.9rem}
+  .findings li{display:flex;gap:9px;line-height:1.45;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fbfcff}
+  .finding-body{display:grid;gap:3px;min-width:0}.finding-title{font-weight:700}.finding-explanation{color:var(--muted)}
+  .evidence-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .evidence-card{border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:#fbfcff}
+  .evidence-card strong,.evidence-card small{display:block}.evidence-card small{margin-top:4px;color:var(--muted);line-height:1.4}.evidence-score{font-size:1.05rem;margin-top:6px}
+  .source-tag{display:inline-block;margin-top:5px;padding:2px 6px;border:1px solid var(--line);border-radius:5px;color:var(--muted);font-size:.68rem;font-weight:700}
+  .property-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.property-field{border:1px solid var(--line);border-radius:9px;padding:9px 10px;background:#fbfcff;min-width:0}.property-field small,.property-field span{display:block}.property-field small{color:var(--muted);font-size:.72rem}.property-field span{margin-top:4px;font-size:.84rem;font-weight:600;word-break:break-word}.unavailable{color:var(--muted)!important;font-weight:500!important}
+  .consistency-list{display:grid;gap:8px}.consistency-item{border:1px solid var(--line);border-radius:9px;padding:9px 10px;background:#fbfcff;font-size:.84rem}.consistency-item strong{display:block}.consistency-item span{color:var(--muted)}
+  .debug-panel{font-size:.8rem}.debug-panel summary{cursor:pointer;color:var(--muted)}.debug-panel pre{white-space:pre-wrap;color:var(--muted)}.legacy-evidence{display:none}
+  .score-breakdown{display:grid;gap:8px;margin-top:12px}.breakdown-row{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.breakdown-row:last-child{border-bottom:0}.breakdown-row small{color:var(--muted)}.breakdown-state{font-size:.7rem;font-weight:800;letter-spacing:.04em}.breakdown-state.supported{color:var(--ok)}.breakdown-state.suspicious{color:var(--err)}.breakdown-state.neutral{color:#d98207}.breakdown-state.unavailable{color:var(--muted)}
+  .forensic{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:640px){.forensic{grid-template-columns:1fr}.stats{grid-template-columns:1fr}.source-grid{grid-template-columns:1fr}.theme-toggle{margin-left:4px}.evidence-grid,.property-grid{grid-template-columns:1fr 1fr}.location-details{grid-template-columns:1fr}.home-hero{grid-template-columns:1fr}.home-hero-visual{min-height:120px;order:-1}.home-hero h1{font-size:1.45rem}.home-stat-grid{grid-template-columns:1fr}.signal-grid{grid-template-columns:1fr 1fr}}
+  .doc{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#eef1f7}
+  .doc img{display:block;width:100%}
+  .doc .pdfph{padding:52px 16px;text-align:center;color:var(--muted);font-size:.86rem}
+  .region{position:absolute;border:2px solid var(--err);background:rgba(180,35,44,.14);border-radius:4px}
+  .region.warn{border-color:#d98207;background:rgba(217,130,7,.14)}
+  .region.ok{border-color:var(--ok);background:rgba(15,122,74,.12)}
+  .region.focused{z-index:2;box-shadow:0 0 0 4px rgba(47,107,243,.35);transform:scale(1.02)}
+  .region b{position:absolute;top:-10px;left:-2px;font-size:.62rem;background:var(--err);color:#fff;padding:1px 5px;border-radius:4px}
+  .region.warn b{background:#d98207}
+  .region.ok b{background:var(--ok)}
+  .expl{display:grid;gap:10px;font-size:.88rem}
+  .expl div{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}
+  .expl div.focused{border-color:var(--ring);box-shadow:0 0 0 2px rgba(47,107,243,.18)}
+  .expl strong{display:block;margin-bottom:2px}
+  .hist{list-style:none;padding:0;margin:0;display:grid;gap:9px;font-size:.88rem}
+  .hist li{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .hist .sc{margin-left:auto;font-weight:800}
+  nav.bottom{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);
+    display:flex;z-index:10;padding-bottom:env(safe-area-inset-bottom)}
+  nav.bottom button{background:none;border:none;flex:1;width:auto;padding:11px 4px 12px;font-size:.72rem;font-weight:600;
+    color:var(--muted);display:grid;gap:2px;justify-items:center;border-radius:0}
+
+  nav.bottom button em{font-style:normal;font-size:1.15rem;line-height:1}
+  nav.bottom button[aria-current=page]{color:var(--blue)}
+  nav.bottom button[data-tab="verify"]{
+    position:relative;
+    flex:0 0 62px;
+    width:62px;
+    height:62px;
+    margin:-18px auto 0;
+    padding:0;
+    border:4px solid #fff;
+    border-radius:50%;
+    background:#123a8f;
+    color:#fff;
+    box-shadow:0 6px 14px rgba(15,27,45,.22);
+    font-size:.78rem;
+    transition:transform .18s ease,box-shadow .18s ease;
+  }
+  nav.bottom button[data-tab="verify"] em{font-size:1.8rem;line-height:1}
+  nav.bottom button[data-tab="verify"]:hover{transform:translateY(-2px) scale(1.05);box-shadow:0 8px 18px rgba(15,27,45,.26)}
+  nav.bottom button[data-tab="verify"]:active{transform:translateY(2px) scale(.97)}
+  .app-screen{display:none}
+  .app-screen.on{display:block;animation:rise .3s ease both}
+</style>
+
+
+</head>
+<body>
+<main class="card">
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 48 48" role="img" aria-label="DocuVerify logo">
+      <path d="M24 3l16 6v13c0 11-6.8 19.4-16 23C14.8 41.4 8 33 8 22V9l16-6z" fill="#123a8f"/>
+      <path d="M17 24.5l5 5 10-11" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <span>DocuVerify</span>
+  </div>
+  <div class="login-signals" aria-label="Document intelligence capabilities">
+    <span class="login-signal"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 2.5h7l3 3v12H5v-15Z" stroke="currentColor" stroke-width="1.4"/><path d="M12 2.5v3h3M8 9h4M8 12h4M8 15h2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>Document</span>
+    <span class="login-signal"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="6.5" stroke="currentColor" stroke-width="1.4"/><circle cx="10" cy="10" r="2" stroke="currentColor" stroke-width="1.4"/><path d="M10 1v3M10 16v3M1 10h3M16 10h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>Vision</span>
+    <span class="login-signal"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 2.5 16 5v4.8c0 4.1-2.5 6.7-6 7.7-3.5-1-6-3.6-6-7.7V5l6-2.5Z" stroke="currentColor" stroke-width="1.4"/><path d="m7.2 10 1.8 1.8 3.8-4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Secure check</span>
+  </div>
+
+  <!-- SCREEN 1 -->
+  <section id="screen-email">
+    <h1>Verify your email</h1>
+    <p class="sub">We'll send a 6-digit verification code to your email.</p>
+    <form id="email-form" novalidate>
+      <label for="email">Email address</label>
+      <input id="email" name="email" type="email" autocomplete="email" placeholder="you@company.com" required />
+      <button class="primary" id="send-btn" type="submit">Send OTP</button>
+    </form>
+  </section>
+
+  <!-- SCREEN 2 -->
+  <section id="screen-otp" class="hidden">
+    <h1>Enter verification code</h1>
+    <p class="sub">Code sent to <strong id="masked-email"></strong></p>
+    <form id="otp-form" novalidate>
+      <label for="otp-0">6-digit verification code</label>
+      <div class="otp" id="otp-boxes">
+        <input id="otp-0" inputmode="numeric" maxlength="1" aria-label="Digit 1" autocomplete="one-time-code" />
+        <input id="otp-1" inputmode="numeric" maxlength="1" aria-label="Digit 2" />
+        <input id="otp-2" inputmode="numeric" maxlength="1" aria-label="Digit 3" />
+        <input id="otp-3" inputmode="numeric" maxlength="1" aria-label="Digit 4" />
+        <input id="otp-4" inputmode="numeric" maxlength="1" aria-label="Digit 5" />
+        <input id="otp-5" inputmode="numeric" maxlength="1" aria-label="Digit 6" />
+      </div>
+      <button class="primary" id="verify-btn" type="submit">Verify OTP</button>
+      <button class="ghost" id="resend-btn" type="button" disabled>Resend OTP</button>
+      <button class="link" id="change-email" type="button">Change email</button>
+    </form>
+    <p class="meta" id="timer"></p>
+  </section>
+
+  <!-- SCREEN 3 -->
+  <section id="screen-done" class="hidden">
+    <svg class="tick" width="62" height="62" viewBox="0 0 62 62" role="img" aria-label="Verified">
+      <circle cx="31" cy="31" r="29" fill="#e8f6ee" stroke="#0f7a4a" stroke-width="2"/>
+      <path d="M20 32l8 8 15-17" fill="none" stroke="#0f7a4a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <h1>Email verified successfully</h1>
+    <p class="email-chip" id="done-email"></p>
+    <button class="primary" id="continue-btn" type="button">Continue</button>
+  </section>
+
+  <div class="msg err" id="error" role="alert" aria-live="assertive"></div>
+  <div class="msg ok" id="success" role="status" aria-live="polite"></div>
+</main>
+
+<!-- ===================== APP (after OTP login) ===================== -->
+<div id="app">
+  <header class="topbar">
+    <div class="inner">
+      <svg width="26" height="26" viewBox="0 0 48 48" role="img" aria-label="DocuVerify logo">
+        <path d="M24 3l16 6v13c0 11-6.8 19.4-16 23C14.8 41.4 8 33 8 22V9l16-6z" fill="#123a8f"/>
+        <path d="M17 24.5l5 5 10-11" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="name">DocuVerify</span>
+      <span class="who" id="app-email"></span>
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch theme"><span aria-hidden="true">☾</span></button>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <!-- HOME -->
+    <section class="app-screen on" id="tab-home" aria-label="Home">
+      <div class="panel home-hero">
+        <div>
+          <p class="home-kicker">DocuVerify Intelligence</p>
+          <h1>Inspect property documents with clarity.</h1>
+          <p>AI-assisted forensic assessment across visual, structural, metadata, and text evidence.</p>
+          <button class="primary" id="go-verify" type="button">Start a verification</button>
+        </div>
+        <div class="home-hero-visual" aria-hidden="true">
+          <div class="ai-orbit"><div class="ai-core"><svg viewBox="0 0 48 48" fill="none"><path d="M14 7h15l7 7v27H14V7Z" stroke="currentColor" stroke-width="2.5"/><path d="M29 7v8h7M19 23h12M19 29h12M19 35h7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><circle cx="35" cy="35" r="7" fill="#123a8f" stroke="#fff" stroke-width="2"/><path d="m32.5 35 1.7 1.7 3.3-3.5" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="home-section-heading"><h2>Verification overview</h2><span>Live workspace</span></div>
+        <p class="hint">Your latest document activity and assessment status.</p>
+        <div class="home-stat-grid">
+          <div class="home-stat"><small>Total checked</small><b id="s-total">0</b><span>Documents assessed</span></div>
+          <div class="home-stat"><small>Last verification</small><b id="s-last">—</b><span>Most recent activity</span></div>
+          <div class="home-stat"><small>Current result</small><b id="s-result">—</b><span>Latest forensic score</span></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="home-section-heading"><h2>Evidence signals</h2><span>Analysis coverage</span></div>
+        <p class="hint">Each assessment combines independent document signals.</p>
+        <div class="signal-grid">
+          <div class="signal"><i></i><strong>Computer vision</strong><small>Local visual consistency</small></div>
+          <div class="signal"><i></i><strong>OCR / text</strong><small>Readable field evidence</small></div>
+          <div class="signal"><i></i><strong>Structure</strong><small>Page and layout checks</small></div>
+          <div class="signal"><i></i><strong>Explainable output</strong><small>Regions and reasons</small></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Verification Sources</h2>
+        <p class="hint">Choose the evidence source you want to review. External authority systems are not connected in this prototype.</p>
+        <div class="source-grid">
+          <button class="source-card" type="button" data-source="Registration Records"><strong>Registration Records</strong><small>User-provided official record</small><small>Authorized API — production integration</small></button>
+          <button class="source-card" type="button" data-source="Revenue Records"><strong>Revenue Records</strong><small>User-provided official record</small><small>Authorized API — production integration</small></button>
+          <button class="source-card" type="button" data-source="Security Interest"><strong>Security Interest</strong><small>User-provided CERSAI record</small><small>Authorized connector — production integration</small></button>
+        </div>
+        <p class="source-status">🟡 External verification unavailable</p>
+      </div>
+      <div class="panel">
+        <h2>Prototype Demo Data</h2>
+        <p class="hint">Use the existing mock analyzer for a quick demonstration. This is not real AI detection.</p>
+        <div class="demo-options">
+          <button class="demo-option" type="button" data-demo-file="genuine-property-document.jpg">🟢 Genuine Property Document</button>
+          <button class="demo-option" type="button" data-demo-file="ai-manipulated-property-document.jpg">🔴 AI-Manipulated Property Document</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VERIFY -->
+    <section class="app-screen" id="tab-verify" aria-label="Verify">
+      <div class="panel" id="upload-panel">
+        <h2>Upload a document</h2>
+        <p class="hint">Supported files: PDF, JPG, JPEG, PNG.</p>
+        <div class="drop" id="drop" role="button" tabindex="0" aria-label="Choose or drop a document">
+          <strong>Drag &amp; drop your document here</strong>
+          <small>or click to browse — PDF, JPG, JPEG, PNG</small>
+        </div>
+        <input id="file" type="file" class="hidden" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" />
+        <div class="filerow hidden" id="filerow">
+          <span aria-hidden="true">📄</span>
+          <span class="fname" id="fname"></span>
+          <button type="button" id="file-clear">Remove</button>
+        </div>
+        <div class="location-context" aria-labelledby="location-title">
+          <h3 id="location-title">Verification Location</h3>
+          <p>Optionally share your current location to provide additional geographic context for the verification.</p>
+          <button class="location-action" id="use-location" type="button">Use My Current Location</button>
+          <button class="location-skip" id="skip-location" type="button">Skip location</button>
+          <div class="location-details" id="location-details" hidden></div>
+          <button class="location-remove" id="remove-location" type="button" hidden>Remove location</button>
+          <p class="location-message" id="location-message" aria-live="polite"></p>
+          <p class="location-demo-note" id="location-demo-note">Location not included in demo.</p>
+          <p class="hint" style="margin:8px 0 0;font-size:.76rem">Location is optional and is captured only for this verification.</p>
+        </div>
+        <button class="primary" id="verify-doc" type="button" disabled>Verify Document</button>
+        <div class="msg err" id="file-err" role="alert"></div>
+      </div>
+
+      <div class="panel hidden" id="analysis-panel">
+        <h2>Analyzing document</h2>
+        <p class="hint" id="analysis-file"></p>
+        <ul class="steps" id="steps"></ul>
+      </div>
+
+      <div id="result-panel" class="hidden">
+        <div class="panel">
+          <p class="eyebrow">AI-Assisted Forensic Assessment</p>
+          <div class="scoreband">
+            <div class="ring" id="ring"><i id="ring-val">0</i></div>
+            <div>
+              <span class="badge" id="res-badge"></span>
+              <p class="confidence-line">Overall Confidence: <strong id="analysis-confidence">N/A</strong></p>
+              <p class="hint assessment-note">Assessment is based on multiple independent document signals.</p>
+              <p class="hint" style="margin:10px 0 0" id="res-file"></p>
+            </div>
+          </div>
+          <div class="verification-context" id="verification-context">
+            <h3>Verification Context</h3>
+            <p>Location source: User device location</p>
+            <p id="result-location-values"></p>
+            <a class="maps-link" id="maps-link" target="_blank" rel="noopener noreferrer">Open in Maps</a>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Suspicious Regions</h2>
+          <p class="hint">Backend-provided regions are highlighted on the uploaded document.</p>
+          <div class="forensic">
+            <div class="doc" id="doc-preview"></div>
+            <div class="expl" id="explanations"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Why was this flagged?</h2>
+          <ul class="findings" id="findings"></ul>
+        </div>
+
+        <div class="panel">
+          <h2>Evidence Breakdown</h2>
+          <div class="evidence-grid" id="evidence-breakdown"></div>
+          <div class="metrics" id="metrics"></div>
+        </div>
+
+        <div class="panel">
+          <h2>Extracted Property Information</h2>
+          <div class="property-grid" id="property-fields"></div>
+        </div>
+
+        <div class="panel" id="property-consistency-panel">
+          <h2>Property Consistency</h2>
+          <div class="consistency-list" id="property-consistency"></div>
+        </div>
+
+        <div class="panel">
+          <h2>Final Assessment</h2>
+          <p class="final-assessment" id="final-assessment"></p>
+          <h2 class="recommended-heading">Recommended Action</h2>
+          <p class="hint" id="recommended-action"></p>
+        </div>
+
+        <div class="panel debug-panel" id="debug-evidence-panel">
+          <details>
+            <summary>Debug evidence</summary>
+            <pre id="debug-evidence"></pre>
+          </details>
+        </div>
+
+        <div class="panel legacy-evidence" aria-label="Evidence sources">
+          <h2>EVIDENCE SOURCES</h2>
+          <div class="evidence">
+            <p>Document image analysis</p><p>OCR / extracted text</p><p>Document structure</p><p>Metadata analysis</p>
+            <p>Registration Records: user-provided / not independently verified</p>
+            <p>Revenue Records: external verification unavailable</p><p>CERSAI: external verification unavailable</p>
+          </div>
+        </div>
+
+        <button class="ghost" id="verify-another" type="button">Verify another document</button>
+      </div>
+    </section>
+
+    <!-- PROFILE -->
+    <section class="app-screen" id="tab-profile" aria-label="Profile">
+      <div class="panel">
+        <h2>Profile</h2>
+        <p class="hint">Verified email</p>
+        <p class="email-chip" id="p-email" style="margin:0 0 16px;text-align:left"></p>
+        <div class="stats" style="grid-template-columns:1fr"><div class="stat"><small>Documents checked</small><b id="p-total">0</b></div></div>
+      </div>
+      <div class="panel">
+        <h2>Previous verifications</h2>
+        <ul class="hist" id="history"></ul>
+      </div>
+    </section>
+  </div>
+
+  <nav class="bottom" aria-label="Main navigation">
+    <button type="button" data-tab="home" aria-current="page"><em aria-hidden="true">🏠</em>Home</button>
+    <button type="button" data-tab="verify"><em aria-hidden="true">＋</em>Verify</button>
+    <button type="button" data-tab="profile"><em aria-hidden="true">👤</em>Profile</button>
+  </nav>
+</div>
+
+<div class="modal-backdrop hidden" id="source-modal" role="dialog" aria-modal="true" aria-labelledby="modal-source-name">
+  <div class="modal">
+    <h2 id="modal-source-name"></h2>
+    <p><strong>Current prototype source:</strong><br>User-provided official record</p>
+    <p><strong>Production source:</strong><br>Authorized API — production integration</p>
+    <p><strong>Current status:</strong><br>External verification unavailable</p>
+    <p>Independent external verification is not connected in this prototype.</p>
+    <div class="modal-actions"><button class="primary" id="upload-official" type="button">Upload Official Record</button><button class="ghost" id="close-modal" type="button">Close</button></div>
+  </div>
+</div>
+
+
+
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ====================== CONFIG — EDIT THESE ====================== */
+const EMAILJS_SERVICE_ID  = "service_h23fg3k";
+const EMAILJS_TEMPLATE_ID = "template_ue8f9mo";
+const EMAILJS_PUBLIC_KEY  = "ceClqJFyzptwWHfJb";
+/* ================================================================= */
+
+/* ====================== SUPABASE CONFIG — EDIT THESE ============== */
+const SUPABASE_URL = "https://sfoyungiwvvyvahxtoin.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_3BEg-B5mXIvsV_lEam4bBw_3t3EyGPf";
+function isSupabaseConfigured() {
+  return Boolean(
+    SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY &&
+    !SUPABASE_URL.includes("PASTE_MY_EXISTING_SUPABASE_URL_HERE") &&
+    !SUPABASE_PUBLISHABLE_KEY.includes("PASTE_MY_EXISTING_PUBLISHABLE_KEY_HERE") &&
+    !SUPABASE_URL.includes("YOUR_SUPABASE_URL") &&
+    !SUPABASE_PUBLISHABLE_KEY.includes("YOUR_SUPABASE_PUBLISHABLE_KEY") &&
+    !SUPABASE_PUBLISHABLE_KEY.includes(["sb", "_secret_"].join("")) &&
+    !SUPABASE_PUBLISHABLE_KEY.includes(["service", "_role"].join(""))
+  );
+}
+const supabaseConfigured = isSupabaseConfigured();
+const supabaseClient = supabaseConfigured && window.supabase
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
+  : null;
+if (!supabaseConfigured) console.warn("DocuVerify: Supabase is not configured; using localStorage history.");
+/* ================================================================= */
+
+const OTP_TTL_MS = 5 * 60 * 1000;   // 5 minutes
+const MAX_ATTEMPTS = 5;
+const RESEND_SECONDS = 30;
+
+emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+
+const $ = (id) => document.getElementById(id);
+const screens = { email: $("screen-email"), otp: $("screen-otp"), done: $("screen-done") };
+const errBox = $("error"), okBox = $("success");
+const otpInputs = [...document.querySelectorAll("#otp-boxes input")];
+
+let session = null;      // { hash, expiresAt, attempts }
+let userEmail = "";
+let busy = false;
+let timerId = null;
+
+const THEME_KEY = "docuverify_theme_v1";
+function applyTheme(theme) {
+  const dark = theme === "dark";
+  document.body.classList.toggle("dark-theme", dark);
+  const toggle = $("theme-toggle");
+  if (toggle) {
+    toggle.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+    toggle.title = dark ? "Switch to light mode" : "Switch to dark mode";
+    toggle.querySelector("span").textContent = dark ? "☀" : "☾";
+  }
+}
+applyTheme(localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light");
+
+function show(el, box) { box.textContent = el; box.classList.add("show"); }
+function clearMsgs() { [errBox, okBox].forEach(b => { b.textContent = ""; b.classList.remove("show"); }); }
+function setScreen(name) {
+  Object.values(screens).forEach(s => s.classList.add("hidden"));
+  screens[name].classList.remove("hidden");
+}
+function maskEmail(e) {
+  const [u, d] = e.split("@");
+  const head = u.slice(0, 2), tail = u.length > 3 ? u.slice(-1) : "";
+  return `${head}${"*".repeat(Math.max(2, u.length - 3))}${tail}@${d}`;
+}
+function validEmail(e) { return /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(e); }
+
+function generateOtp() {
+  const buf = new Uint32Array(6);
+  crypto.getRandomValues(buf);
+  return [...buf].map(n => n % 10).join("");
+}
+/* constant-time-ish comparison */
+function safeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+async function sha256(str) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+  return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+function clearSession() { session = null; }
+
+function setBusy(btn, state, label) {
+  busy = state;
+  btn.disabled = state;
+  btn.innerHTML = state ? `<span class="spinner"></span>${label}` : label;
+}
+
+function startTimer() {
+  let left = RESEND_SECONDS;
+  const resend = $("resend-btn");
+  resend.disabled = true;
+  clearInterval(timerId);
+  $("timer").textContent = `You can resend the code in ${left}s`;
+  timerId = setInterval(() => {
+    left--;
+    if (left <= 0) {
+      clearInterval(timerId);
+      resend.disabled = false;
+      $("timer").textContent = "Didn't get the code? You can resend it now.";
+    } else {
+      $("timer").textContent = `You can resend the code in ${left}s`;
+    }
+  }, 1000);
+}
+
+async function sendOtp(email, btn, label) {
+  clearMsgs();
+  const otp = generateOtp();
+  setBusy(btn, true, "Sending…");
+  try {
+    await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+      to_email: email,
+      otp: otp,
+      app_name: "DocuVerify",
+      expiry_minutes: 5
+    });
+    session = { hash: await sha256(otp), expiresAt: Date.now() + OTP_TTL_MS, attempts: 0 };
+    userEmail = email;
+    $("masked-email").textContent = maskEmail(email);
+    setScreen("otp");
+    otpInputs.forEach(i => i.value = "");
+    otpInputs[0].focus();
+    startTimer();
+    show("Verification code sent. It expires in 5 minutes.", okBox);
+  } catch (e) {
+    show("We couldn't send the code right now. Please check your email address or try again.", errBox);
+  } finally {
+    setBusy(btn, false, label);
+  }
+}
+
+$("email-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (busy) return;
+  clearMsgs();
+  const email = $("email").value.trim();
+  if (!validEmail(email)) return show("Please enter a valid email address.", errBox);
+  sendOtp(email, $("send-btn"), "Send OTP");
+});
+
+$("resend-btn").addEventListener("click", () => {
+  if (busy) return;
+  clearSession();
+  sendOtp(userEmail, $("resend-btn"), "Resend OTP");
+});
+
+$("change-email").addEventListener("click", () => {
+  clearInterval(timerId); clearSession(); clearMsgs();
+  setScreen("email"); $("email").focus();
+});
+
+otpInputs.forEach((input, i) => {
+  input.addEventListener("input", () => {
+    input.value = input.value.replace(/\D/g, "").slice(0, 1);
+    if (input.value && i < 5) otpInputs[i + 1].focus();
+  });
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Backspace" && !input.value && i > 0) { otpInputs[i - 1].focus(); e.preventDefault(); }
+    if (e.key === "ArrowLeft" && i > 0) otpInputs[i - 1].focus();
+    if (e.key === "ArrowRight" && i < 5) otpInputs[i + 1].focus();
+    if (e.key === "Enter" && otpInputs.every(x => x.value)) { e.preventDefault(); $("otp-form").requestSubmit(); }
+  });
+  input.addEventListener("paste", (e) => {
+    e.preventDefault();
+    const digits = (e.clipboardData.getData("text") || "").replace(/\D/g, "").slice(0, 6);
+    digits.split("").forEach((d, k) => { if (otpInputs[k]) otpInputs[k].value = d; });
+    otpInputs[Math.min(digits.length, 5)].focus();
+  });
+});
+
+$("otp-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (busy) return;
+  clearMsgs();
+  const code = otpInputs.map(i => i.value).join("");
+  if (code.length !== 6) return show("Please enter all 6 digits.", errBox);
+  if (!session) return show("Your code is no longer valid. Please request a new one.", errBox);
+  if (Date.now() > session.expiresAt) { clearSession(); return show("This code has expired. Please resend a new code.", errBox); }
+
+  const btn = $("verify-btn");
+  setBusy(btn, true, "Verifying…");
+  const match = safeEqual(await sha256(code), session.hash);
+  setBusy(btn, false, "Verify OTP");
+
+  if (match) {
+    clearSession(); clearInterval(timerId); clearMsgs();
+    $("done-email").textContent = userEmail;
+    setScreen("done");
+    $("continue-btn").focus();
+    return;
+  }
+  session.attempts++;
+  const left = MAX_ATTEMPTS - session.attempts;
+  if (left <= 0) { clearSession(); return show("Too many incorrect attempts. Please request a new code.", errBox); }
+  show(`Incorrect code. ${left} attempt${left === 1 ? "" : "s"} remaining.`, errBox);
+  otpInputs.forEach(i => i.value = ""); otpInputs[0].focus();
+});
+
+$("continue-btn").addEventListener("click", () => {
+  clearMsgs();
+  otpInputs.forEach(i => i.value = "");
+  enterApp(userEmail);
+});
+
+/* ======================================================================
+   DEMO DASHBOARD (prototype). Mock verification only — the analyze()
+   function is the single seam to later swap for a Python/FastAPI call.
+   ====================================================================== */
+const HKEY = "docuverify_history_v1";
+let selectedFile = null, previewUrl = null, currentResult = null;
+let verificationLocation = null;
+let locationCaptureAttempted = false;
+
+const isLocalFrontend = ["localhost", "127.0.0.1", "::1"].includes(window.location.hostname);
+const FORENSICS_API_URL = isLocalFrontend ? "http://127.0.0.1:8000/verify" : "/api/verify";
+
+async function analyze(file) {
+  const formData = new FormData();
+  formData.append("file", file, file.name);
+  formData.append("user_email", userEmail);
+  if (verificationLocation) {
+    formData.append("latitude", String(verificationLocation.latitude));
+    formData.append("longitude", String(verificationLocation.longitude));
+    formData.append("accuracy", String(verificationLocation.accuracy));
+  }
+  const response = await fetch(FORENSICS_API_URL, { method: "POST", body: formData });
+  if (!response.ok) {
+    let detail = "The local document-forensics service could not analyze this file.";
+    try { detail = (await response.json()).detail || detail; } catch {}
+    throw new Error(detail);
+  }
+  return response.json();
+}
+
+function readHistory() {
+  try { return JSON.parse(localStorage.getItem(HKEY) || "[]"); } catch { return []; }
+}
+function saveHistory(list) {
+  try { localStorage.setItem(HKEY, JSON.stringify(list.slice(0, 20))); } catch {}
+}
+
+function toHistoryItem(row) {
+  return {
+    name: row.file_name || row.name,
+    score: row.authenticity_score ?? row.score,
+    status: row.risk_level || row.status,
+    tone: (row.authenticity_score ?? row.score) >= 80 ? "good" : "bad",
+    at: row.uploaded_at || row.at
+  };
+}
+async function loadVerificationHistory(email) {
+  if (!supabaseClient || !email) return readHistory();
+  const { data, error } = await supabaseClient.from("verification_history")
+    .select("file_name,authenticity_score,risk_level,uploaded_at")
+    .eq("user_email", email).order("uploaded_at", { ascending: false });
+  if (error) {
+    console.warn("DocuVerify: Supabase history unavailable; using localStorage.", error);
+    return readHistory();
+  }
+  return (data || []).map(toHistoryItem);
+}
+function safeFileName(name) { return name.replace(/[^a-z0-9._-]/gi, "_"); }
+function safeEmail(email) { return email.replace(/[^a-z0-9._-]/gi, "_"); }
+async function uploadDocumentToStorage(file, email) {
+  if (!supabaseClient || !isSupabaseConfigured()) return null;
+  try {
+    const extension = (file.name.match(/\.[a-z0-9]+$/i) || [""])[0].toLowerCase();
+    const baseName = safeFileName(file.name.replace(/\.[a-z0-9]+$/i, ""));
+    const path = `documents/${safeEmail(email)}/${Date.now()}_${baseName}${extension}`;
+    const { error: uploadError } = await supabaseClient.storage.from("documents").upload(path, file);
+    if (uploadError) throw uploadError;
+    return path;
+  } catch (error) {
+    console.warn("DocuVerify: document upload failed; continuing without storage path.", error);
+    return null;
+  }
+}
+async function saveVerificationToDatabase(result, file, email, storagePath, location) {
+  if (!supabaseClient || !isSupabaseConfigured()) return false;
+  try {
+    const metrics = Object.fromEntries(result.metrics);
+    const { error } = await supabaseClient.from("verification_history").insert({
+      user_email: email, file_name: file.name, file_type: file.type || "application/octet-stream",
+      file_size: file.size, uploaded_at: new Date().toISOString(), authenticity_score: result.score,
+      risk_level: result.status, visual_integrity: metrics["Visual Integrity"], typography_score: metrics.Typography,
+      structure_score: metrics.Structure, text_consistency: metrics["Text Consistency"], metadata_score: metrics.Metadata,
+      logical_consistency: null, findings: result.findings, suspicious_regions: result.regions, storage_path: storagePath,
+      latitude: location ? location.latitude : null, longitude: location ? location.longitude : null, location_accuracy: location ? location.accuracy : null
+    });
+    if (error) throw error;
+    return true;
+  } catch (error) {
+    console.warn("DocuVerify: verification history insert failed; using localStorage fallback.", error);
+    return false;
+  }
+}
+function enterApp(email) {
+  document.body.classList.add("app-mode");
+  $("app-email").textContent = email;
+  $("p-email").textContent = email;
+  renderHome(); renderProfile();
+  setTab("home");
+  window.scrollTo(0, 0);
+}
+
+function setTab(name) {
+  ["home","verify","profile"].forEach(t => $("tab-" + t).classList.toggle("on", t === name));
+  document.querySelectorAll("nav.bottom button").forEach(b => {
+    if (b.dataset.tab === name) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  });
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll("nav.bottom button").forEach(b =>
+  b.addEventListener("click", () => setTab(b.dataset.tab)));
+$("go-verify").addEventListener("click", () => setTab("verify"));
+$("theme-toggle").addEventListener("click", () => {
+  const next = document.body.classList.contains("dark-theme") ? "light" : "dark";
+  localStorage.setItem(THEME_KEY, next);
+  applyTheme(next);
+});
+
+const sourceModal = $("source-modal");
+document.querySelectorAll(".source-card").forEach(card => card.addEventListener("click", () => {
+  $("modal-source-name").textContent = card.dataset.source;
+  sourceModal.classList.remove("hidden");
+  $("close-modal").focus();
+}));
+function closeSourceModal() { sourceModal.classList.add("hidden"); }
+$("close-modal").addEventListener("click", closeSourceModal);
+$("upload-official").addEventListener("click", () => console.warn("DocuVerify: official record upload is a prototype placeholder."));
+sourceModal.addEventListener("click", e => { if (e.target === sourceModal) closeSourceModal(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !sourceModal.classList.contains("hidden")) closeSourceModal(); });
+document.querySelectorAll(".demo-option").forEach(button => button.addEventListener("click", () => {
+  const demoFile = new File(["Prototype Demo Data"], button.dataset.demoFile, { type: "image/jpeg" });
+  setTab("verify");
+  $("location-demo-note").style.display = "block";
+  chooseFile(demoFile);
+}));
+
+async function renderHome() {
+  const h = await loadVerificationHistory(userEmail);
+  $("s-total").textContent = h.length;
+  $("s-last").textContent = h.length ? new Date(h[0].at).toLocaleString() : "—";
+  $("s-result").textContent = h.length ? `${h[0].score}/100` : "—";
+}
+async function renderProfile() {
+  const h = await loadVerificationHistory(userEmail);
+  $("p-total").textContent = h.length;
+  const ul = $("history");
+  ul.innerHTML = h.length ? "" : `<li style="color:var(--muted)">No verifications yet.</li>`;
+  h.forEach(r => {
+    const li = document.createElement("li");
+    li.innerHTML = `<span aria-hidden="true">${r.tone === "good" ? "🟢" : "🔴"}</span>
+      <span><strong style="word-break:break-all">${r.name}</strong><br>
+      <small style="color:var(--muted)">${r.status} · ${new Date(r.at).toLocaleString()}</small></span>
+      <span class="sc" style="color:${r.tone === "good" ? "var(--ok)" : "var(--err)"}">${r.score}</span>`;
+    ul.appendChild(li);
+  });
+}
+
+/* ---------- file selection ---------- */
+const OK_EXT = ["pdf","jpg","jpeg","png"];
+function chooseFile(file) {
+  const fe = $("file-err");
+  fe.classList.remove("show"); fe.textContent = "";
+  const ext = (file.name.split(".").pop() || "").toLowerCase();
+  if (!OK_EXT.includes(ext)) {
+    fe.textContent = "Unsupported file type. Please upload a PDF, JPG, JPEG or PNG.";
+    fe.classList.add("show");
+    return;
+  }
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  selectedFile = file;
+  verificationLocation = null;
+  locationCaptureAttempted = false;
+  renderLocationState();
+  previewUrl = ext === "pdf" ? null : URL.createObjectURL(file);
+  $("fname").textContent = file.name;
+  $("filerow").classList.remove("hidden");
+  $("verify-doc").disabled = false;
+}
+function renderLocationState(message = "") {
+  const details = $("location-details");
+  const remove = $("remove-location");
+  const use = $("use-location");
+  if (verificationLocation) {
+    details.hidden = false;
+    details.innerHTML = `<span>Latitude: <strong>${verificationLocation.latitude.toFixed(6)}</strong></span><span>Longitude: <strong>${verificationLocation.longitude.toFixed(6)}</strong></span><span>Accuracy: <strong>± ${Math.round(verificationLocation.accuracy)} meters</strong></span>`;
+    remove.hidden = false;
+    use.hidden = true;
+  } else {
+    details.hidden = true;
+    details.textContent = "";
+    remove.hidden = true;
+    use.hidden = locationCaptureAttempted;
+  }
+  $("location-message").textContent = message;
+}
+function captureLocation() {
+  if (verificationLocation || locationCaptureAttempted) return;
+  locationCaptureAttempted = true;
+  const message = $("location-message");
+  message.textContent = "Requesting location permission...";
+  if (!navigator.geolocation) {
+    renderLocationState("Location could not be determined.");
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(position => {
+    verificationLocation = { latitude: position.coords.latitude, longitude: position.coords.longitude, accuracy: position.coords.accuracy };
+    renderLocationState();
+  }, error => {
+    renderLocationState(error.code === error.PERMISSION_DENIED ? "Location access was not granted. You can continue without location." : "Location could not be determined.");
+  }, { enableHighAccuracy: false, maximumAge: 0, timeout: 10000 });
+}
+$("use-location").addEventListener("click", captureLocation);
+$("skip-location").addEventListener("click", () => renderLocationState("Location not provided for this verification."));
+$("remove-location").addEventListener("click", () => { verificationLocation = null; renderLocationState("Location removed. You can continue without location."); });
+$("drop").addEventListener("click", () => $("file").click());
+$("drop").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file").click(); }
+});
+["dragenter","dragover"].forEach(ev => $("drop").addEventListener(ev, (e) => {
+  e.preventDefault(); $("drop").classList.add("over");
+}));
+["dragleave","drop"].forEach(ev => $("drop").addEventListener(ev, (e) => {
+  e.preventDefault(); $("drop").classList.remove("over");
+}));
+$("drop").addEventListener("drop", (e) => {
+  const f = e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) chooseFile(f);
+});
+$("file").addEventListener("change", (e) => { if (e.target.files[0]) chooseFile(e.target.files[0]); });
+$("file-clear").addEventListener("click", resetUpload);
+
+function resetUpload() {
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  selectedFile = null; previewUrl = null;
+  $("file").value = "";
+  $("fname").textContent = "";
+  $("filerow").classList.add("hidden");
+  $("verify-doc").disabled = true;
+  $("file-err").classList.remove("show");
+  verificationLocation = null;
+  $("location-demo-note").style.display = "none";
+  renderLocationState();
+  verificationLocation = null;
+  locationCaptureAttempted = false;
+  renderLocationState();
+}
+
+/* ---------- analysis ---------- */
+const STEPS = ["Reading document","Extracting text","Inspecting visual elements",
+  "Checking document structure","Checking metadata","Detecting anomalies"];
+
+$("verify-doc").addEventListener("click", runVerification);
+$("verify-another").addEventListener("click", () => {
+  $("result-panel").classList.add("hidden");
+  $("upload-panel").classList.remove("hidden");
+  resetUpload();
+});
+
+async function runVerification() {
+  if (!selectedFile) return;
+  const file = selectedFile;
+  $("upload-panel").classList.add("hidden");
+  $("result-panel").classList.add("hidden");
+  $("analysis-panel").classList.remove("hidden");
+  $("analysis-file").textContent = file.name;
+
+  const ul = $("steps");
+  ul.innerHTML = "";
+  const items = STEPS.map(label => {
+    const li = document.createElement("li");
+    li.innerHTML = `<span class="dot" aria-hidden="true">•</span><span>${label}</span>`;
+    ul.appendChild(li);
+    return li;
+  });
+
+  const resultPromise = analyze(file);
+  for (const li of items) {
+    li.classList.add("active");
+    await new Promise(r => setTimeout(r, 650));
+    li.classList.remove("active"); li.classList.add("done");
+    li.querySelector(".dot").textContent = "✓";
+  }
+  await new Promise(r => setTimeout(r, 350));
+
+  let res;
+  try {
+    res = await resultPromise;
+  } catch (error) {
+    $("analysis-panel").classList.add("hidden");
+    $("upload-panel").classList.remove("hidden");
+    const unavailable = error instanceof TypeError || (error instanceof Error && error.message === "Failed to fetch");
+    const message = unavailable
+      ? "Document analysis service is unavailable. Please start the DocuVerify backend."
+      : error instanceof Error ? error.message : "Local document analysis failed.";
+    $("file-err").textContent = `${message} Start the FastAPI service and try again.`;
+    $("file-err").classList.add("show");
+    return;
+  }
+  currentResult = res;
+  const storagePath = await uploadDocumentToStorage(file, userEmail);
+  const savedRemotely = await saveVerificationToDatabase(res, file, userEmail, storagePath, res.verification_location || verificationLocation);
+  if (!savedRemotely) {
+    const history = readHistory();
+    history.unshift({ name: file.name, score: res.score, status: res.status, tone: res.tone, at: Date.now() });
+    saveHistory(history);
+  }
+  await renderResult(res, file);
+  renderHome(); renderProfile();
+
+  $("analysis-panel").classList.add("hidden");
+  $("result-panel").classList.remove("hidden");
+}
+
+function toneColor(v) { return v >= 80 ? "var(--ok)" : v >= 50 ? "#d98207" : "var(--err)"; }
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>'"]/g, character => ({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;","\"":"&quot;"}[character]));
+}
+function metricValue(metrics, name) {
+  const entry = metrics.find(item => Array.isArray(item) && item[0] === name);
+  return entry && typeof entry[1] === "number" ? entry[1] : null;
+}
+function metricExplanation(name, value, result) {
+  const regionCount = Array.isArray(result.regions) ? result.regions.length : 0;
+  const findingText = (Array.isArray(result.findings) ? result.findings : []).map(item => Array.isArray(item) ? item[1] : `${item.title || ""} ${item.explanation || ""}`).join(" ");
+  const confidence = result.ocr_confidence == null ? "OCR confidence was unavailable." : `OCR confidence was ${result.ocr_confidence}%.`;
+  const scoreText = value == null ? "This signal was not returned by the backend, so it is inconclusive rather than zero." : value >= 80 ? "The available evidence supports a consistent result." : value >= 50 ? "The available evidence is mixed and requires review." : "The available evidence contains notable inconsistencies.";
+  const explanations = {
+    "Visual Integrity": `Measures image consistency, compression, noise, texture and local anomalies. ${regionCount ? `${regionCount} suspicious region${regionCount === 1 ? "" : "s"} were returned by the backend.` : "No suspicious visual regions were returned."} ${scoreText}`,
+    Typography: `Measures text rendering, spacing, alignment and baseline consistency across OCR text regions. ${confidence} ${findingText || scoreText}`,
+    Structure: `Measures page and layout consistency, field alignment, document organization and inserted or replaced regions. ${findingText || scoreText}`,
+    "Text Consistency": `Measures OCR-extracted text and repeated field consistency. ${confidence} ${result.ocr_confidence == null ? "This does not indicate forgery." : scoreText}`,
+    Metadata: `Reviews producer, creator, creation/modification information and embedded file metadata. Metadata is supporting evidence only and never proves forgery. ${scoreText}`,
+    "Logical Consistency": `Reviews dates, numbers and repeated property relationships such as survey numbers, ownership, extent and address. ${findingText || "No additional logical-consistency explanation was returned by the backend."}`
+  };
+  return explanations[name] || "This metric is supplied by the backend forensic analysis.";
+}
+function closeMetricPopovers() {
+  document.querySelectorAll(".metric-popover").forEach(popover => { popover.hidden = true; });
+  document.querySelectorAll(".metric-info").forEach(button => button.setAttribute("aria-expanded", "false"));
+}
+async function presentationScore(result, file) {
+  const source = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+  const bytes = new Uint8Array(source);
+  const offset = (bytes[0] % 5) - 2;
+  const forensicScore = Number(result.forensic_score ?? result.score);
+  const lower = result.status === "LIKELY AUTHENTIC" ? 80 : result.status === "NEEDS REVIEW" ? 50 : 0;
+  const upper = result.status === "LIKELY AUTHENTIC" ? 100 : result.status === "NEEDS REVIEW" ? 79 : 49;
+  return Math.max(lower, Math.min(upper, forensicScore + offset));
+}
+function severityIcon(level) { return level === "high" ? "🔴" : level === "warn" || level === "medium" ? "🟠" : level === "good" ? "🟢" : "⚪"; }
+async function renderResult(res, file) {
+  const metrics = Array.isArray(res.metrics) ? res.metrics : [];
+  const regions = Array.isArray(res.regions) ? res.regions : [];
+  const findings = Array.isArray(res.findings) ? res.findings : [];
+  const forensicScore = Number(res.forensic_score ?? res.score);
+  const displayScore = await presentationScore(res, file);
+  const debugEvidence = res.debug_evidence ? { ...res.debug_evidence, forensic_score: forensicScore, display_score: displayScore, variation_reason: "derived from the SHA-256 document hash and limited to ±2 for presentation" } : null;
+  const ring = $("ring");
+  ring.style.setProperty("--sc", toneColor(displayScore)); ring.style.setProperty("--v", displayScore);
+  $("ring-val").textContent = displayScore; $("ring-val").style.color = toneColor(displayScore);
+  const badge = $("res-badge"); badge.textContent = `${res.status} · ${displayScore}/100`; badge.className = "badge " + (res.tone === "good" ? "good" : "bad");
+  $("analysis-confidence").textContent = String(res.analysis_confidence || "N/A").toUpperCase(); $("res-file").textContent = file.name;
+  const location = res.verification_location || verificationLocation;
+  const context = $("verification-context");
+  if (location && Number.isFinite(Number(location.latitude)) && Number.isFinite(Number(location.longitude))) {
+    const latitude = Number(location.latitude).toFixed(6);
+    const longitude = Number(location.longitude).toFixed(6);
+    context.classList.add("show");
+    $("result-location-values").textContent = `Latitude: ${latitude} | Longitude: ${longitude} | Accuracy: ±${Math.round(Number(location.accuracy))} m`;
+    $("maps-link").href = `https://www.google.com/maps?q=${encodeURIComponent(latitude)},${encodeURIComponent(longitude)}`;
+    $("maps-link").style.display = "inline-block";
+  } else {
+    context.classList.add("show");
+    $("result-location-values").textContent = "Location not provided";
+    $("maps-link").removeAttribute("href");
+    $("maps-link").style.display = "none";
+  }
+
+  $("metrics").innerHTML = metrics.map(([key, value], index) => {
+    const available = typeof value === "number";
+    const label = escapeHtml(key);
+    const explanation = escapeHtml(metricExplanation(key, available ? value : null, res));
+    return `<div class="metric"><small><span class="metric-label">${label}<button class="metric-info" type="button" aria-label="Explain ${label}" aria-expanded="false" data-metric-index="${index}"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5M10 6.2v.1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span class="metric-popover" role="tooltip" hidden>${explanation}</span></button></span><span style="color:${available ? toneColor(value) : "var(--muted)"}">${available ? `${value}%` : "N/A"}</span></small>${available ? `<div class="bar"><i style="width:${Math.max(0, Math.min(100, value))}%;background:${toneColor(value)}"></i></div>` : ""}</div>`;
+  }).join("");
+  document.querySelectorAll(".metric-info").forEach(button => button.addEventListener("click", event => {
+    event.stopPropagation();
+    const popover = button.querySelector(".metric-popover");
+    const wasHidden = popover.hidden;
+    closeMetricPopovers();
+    popover.hidden = !wasHidden;
+    button.setAttribute("aria-expanded", String(wasHidden));
+  }));
+  $("findings").innerHTML = findings.length ? findings.map(finding => {
+    const item = Array.isArray(finding) ? { icon: finding[0], title: finding[1], explanation: finding[1] } : finding;
+    return `<li><span aria-hidden="true">${escapeHtml(item.icon || severityIcon(item.severity))}</span><span class="finding-body"><strong class="finding-title">${escapeHtml(item.title || item.text || "Backend finding")}</strong><span class="finding-explanation">${escapeHtml(item.explanation || item.text || "No explanation supplied by the backend.")}</span><small class="source-tag">${escapeHtml(item.source || "Backend forensic analysis")}</small></span></li>`;
+  }).join("") : `<li><span aria-hidden="true">⚪</span><span class="finding-body"><strong class="finding-title">No findings returned</strong><span class="finding-explanation">The backend returned no explanatory findings.</span></span></li>`;
+
+  const evidenceDefinitions = [["Computer Vision", "Visual Integrity", "Visual image-region analysis"], ["OCR / Text", "Text Consistency", "OCR-derived readable text"], ["Document Structure", "Structure", "Page and layout consistency"], ["Typography", "Typography", "Text rendering and spacing"], ["Metadata", "Metadata", "PDF metadata forensics"], ["NLP / Semantic Consistency", "Logical Consistency", "Property-field consistency"], ["Anomaly Detection", null, "Cross-signal anomaly review"]];
+  $("evidence-breakdown").innerHTML = evidenceDefinitions.map(([label, metric, source]) => {
+    const value = metric ? metricValue(metrics, metric) : (regions.length ? metricValue(metrics, "Visual Integrity") : null);
+    const available = typeof value === "number";
+    const state = available ? (value >= 80 ? "🟢 Supporting evidence" : value >= 50 ? "🟠 Review" : "🔴 Concern") : "⚪ Inconclusive";
+    return `<div class="evidence-card"><strong>${escapeHtml(label)}</strong><span class="evidence-score">${available ? `${value}/100` : "N/A"}</span><small>${escapeHtml(available ? `${state} from the backend metric.` : "N/A - this signal was not returned by the backend.")}</small><span class="source-tag">${escapeHtml(source)}</span></div>`;
+  }).join("");
+
+  const propertyLabels = [["Survey No.", "surveyNo"], ["Subdivision No.", "subdivisionNo"], ["Plot No.", "plotNo"], ["Village", "village"], ["Taluk", "taluk"], ["District", "district"], ["Owner", "owner"], ["Seller", "seller"], ["Buyer", "buyer"], ["Registration Date", "registrationDate"], ["Document Number", "documentNumber"], ["Extent", "extent"]];
+  const propertyFields = res.property_fields || {};
+  $("property-fields").innerHTML = propertyLabels.map(([label, key]) => { const value = propertyFields[key]; return `<div class="property-field"><small>${escapeHtml(label)}</small><span class="${value ? "" : "unavailable"}">${escapeHtml(value || "Unavailable in current document evidence")}</span></div>`; }).join("");
+  const consistency = Array.isArray(res.property_consistency) ? res.property_consistency : [];
+  $("property-consistency-panel").style.display = consistency.length ? "block" : "none";
+  $("property-consistency").innerHTML = consistency.map(item => `<div class="consistency-item"><strong>${escapeHtml(item.field || item.name || "Property field")}</strong><span>${severityIcon(item.status)} ${escapeHtml(item.status || "Unavailable")} ${item.values ? `- ${escapeHtml(JSON.stringify(item.values))}` : ""}</span></div>`).join("");
+  const recommendations = {"LIKELY AUTHENTIC": "No strong manipulation indicators were detected in the available evidence.", "HIGH RISK": "Multiple independent indicators require manual verification.", "NEEDS REVIEW": "Available evidence is insufficient for a high-confidence assessment."};
+  $("final-assessment").textContent = `${severityIcon(res.tone === "good" ? "good" : res.status === "HIGH RISK" ? "high" : "medium")} ${res.status || "NEEDS REVIEW"}`;
+  $("recommended-action").textContent = recommendations[res.status] || "Review the available evidence and verify against the appropriate original/source record.";
+  $("debug-evidence-panel").style.display = debugEvidence ? "block" : "none";
+  const evidenceKeys = [["Visual evidence", "visual"], ["Typography evidence", "typography"], ["Structure evidence", "structure"], ["Metadata evidence", "metadata"], ["Text evidence", "text"], ["Logic evidence", "logical"]];
+  $("debug-evidence").innerHTML = debugEvidence ? `<div><div class="breakdown-row"><span>Forensic score</span><small>${forensicScore}</small><span class="breakdown-state supported">ACTUAL</span></div><div class="breakdown-row"><span>Display score</span><small>${displayScore}</small><span class="breakdown-state neutral">PRESENTATION</span></div><small>Variation reason: ${debugEvidence.variation_reason}.</small><div class="score-breakdown">${evidenceKeys.map(([label, key]) => { const value = debugEvidence[key]; const available = typeof value === "number"; const state = !available ? "UNAVAILABLE" : value > -8 ? "SUPPORTED" : value > -35 ? "NEUTRAL" : "SUSPICIOUS"; return `<div class="breakdown-row"><span>${label}</span><small>${available ? `${value > 0 ? "+" : ""}${value}` : "N/A"}</small><span class="breakdown-state ${state.toLowerCase()}">${state}</span></div>`; }).join("")}</div></div>` : "";
+
+  const doc = $("doc-preview");
+  doc.innerHTML = previewUrl ? `<img src="${previewUrl}" alt="Uploaded document preview" />` : `<div class="pdfph">📄<br><strong>${escapeHtml(file.name)}</strong><br>PDF preview (page 1)</div>`;
+  regions.forEach((region, index) => { const box = Array.isArray(region.box) ? region.box : [region.x, region.y, region.width, region.height]; const element = document.createElement("div"); element.className = "region" + (region.level === "warn" || region.severity === "medium" ? " warn" : region.level === "good" ? " ok" : ""); element.dataset.regionIndex = index; element.style.left = box[0] + "%"; element.style.top = box[1] + "%"; element.style.width = box[2] + "%"; element.style.height = box[3] + "%"; element.innerHTML = `<b>${escapeHtml(region.label || `R${index + 1}`)}</b>`; element.addEventListener("click", () => focusRegion(index)); doc.appendChild(element); });
+  $("explanations").innerHTML = regions.length ? regions.map((region, index) => `<div tabindex="0" data-explanation-index="${index}"><strong>${escapeHtml(region.label || `R${index + 1}`)} · ${escapeHtml(region.title || "Suspicious region")}</strong><span style="color:var(--muted)">${escapeHtml(region.text || region.reason || "No explanation supplied by the backend.")}</span><small class="source-tag">${escapeHtml(region.source || "Backend visual forensics")}</small></div>`).join("") : `<div><strong>No suspicious regions</strong><span style="color:var(--muted)">No suspicious regions were returned by the backend.</span></div>`;
+  regions.forEach((_, index) => $("explanations").querySelector(`[data-explanation-index="${index}"]`).addEventListener("click", () => focusRegion(index)));
+}
+function focusRegion(index) {
+  document.querySelectorAll("#doc-preview .region, #explanations [data-explanation-index]").forEach(element => element.classList.remove("focused"));
+  const region = document.querySelectorAll("#doc-preview .region")[index]; const explanation = $("explanations").querySelector(`[data-explanation-index="${index}"]`);
+  if (region) region.classList.add("focused"); if (explanation) { explanation.classList.add("focused"); explanation.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+}
+document.addEventListener("click", event => { if (!event.target.closest(".metric-info")) closeMetricPopovers(); });
+document.addEventListener("keydown", event => { if (event.key === "Escape") closeMetricPopovers(); });
+</script>
+
+</body>
+</html>

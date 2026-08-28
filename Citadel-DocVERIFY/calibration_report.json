@@ -1,0 +1,356 @@
+{
+  "source": "REAL-ESTATE-DOCUMENT.pdf",
+  "test_document": "DEMO-TAMPER-TEST.pdf",
+  "documents": {
+    "genuine": {
+      "score": 99,
+      "status": "LIKELY AUTHENTIC",
+      "tone": "good",
+      "analysis_confidence": "low",
+      "metrics": [
+        [
+          "Visual Integrity",
+          100
+        ],
+        [
+          "Typography",
+          75
+        ],
+        [
+          "Structure",
+          100
+        ],
+        [
+          "Text Consistency",
+          75
+        ],
+        [
+          "Metadata",
+          90
+        ],
+        [
+          "Logical Consistency",
+          75
+        ]
+      ],
+      "findings": [
+        [
+          "✓",
+          "No significant manipulation signal was detected by the available local checks."
+        ]
+      ],
+      "regions": [],
+      "debug_evidence": {
+        "visual": 0,
+        "typography": -25,
+        "metadata": -10,
+        "structure": 0,
+        "logical": -25
+      },
+      "benchmark_mode": false,
+      "ocr_confidence": null,
+      "page_count": 12
+    },
+    "tampered": {
+      "score": 30,
+      "status": "HIGH RISK",
+      "tone": "bad",
+      "analysis_confidence": "low",
+      "metrics": [
+        [
+          "Visual Integrity",
+          20
+        ],
+        [
+          "Typography",
+          75
+        ],
+        [
+          "Structure",
+          35
+        ],
+        [
+          "Text Consistency",
+          75
+        ],
+        [
+          "Metadata",
+          78
+        ],
+        [
+          "Logical Consistency",
+          75
+        ]
+      ],
+      "findings": [
+        [
+          "🟠",
+          "PDF modification date precedes its creation date."
+        ],
+        [
+          "🟠",
+          "Inserted visual blocks are inconsistent with the surrounding document layout."
+        ],
+        [
+          "🔴",
+          "Visual inconsistency detected in one or more document regions."
+        ],
+        [
+          "🟡",
+          "Controlled benchmark marker detected: this document is being evaluated in controlled demonstration mode, not as evidence of real-world forgery."
+        ]
+      ],
+      "regions": [
+        {
+          "page": 1,
+          "level": "high",
+          "label": "R1",
+          "box": [
+            9.966405375139978,
+            20.110847189231986,
+            38.07390817469205,
+            6.730007917656374
+          ],
+          "title": "Synthetic visual edit boundary",
+          "text": "A saturated synthetic edit boundary has different local color and compression characteristics from the surrounding page."
+        },
+        {
+          "page": 1,
+          "level": "high",
+          "label": "R2",
+          "box": [
+            9.966405375139978,
+            20.110847189231986,
+            38.07390817469205,
+            6.730007917656374
+          ],
+          "title": "Synthetic visual edit boundary",
+          "text": "A saturated synthetic edit boundary has different local color and compression characteristics from the surrounding page."
+        },
+        {
+          "page": 1,
+          "level": "high",
+          "label": "R3",
+          "box": [
+            9.966405375139978,
+            20.110847189231986,
+            38.07390817469205,
+            6.730007917656374
+          ],
+          "title": "Synthetic visual edit boundary",
+          "text": "A saturated synthetic edit boundary has different local color and compression characteristics from the surrounding page."
+        },
+        {
+          "page": 1,
+          "level": "high",
+          "label": "R4",
+          "box": [
+            9.966405375139978,
+            20.110847189231986,
+            38.07390817469205,
+            6.730007917656374
+          ],
+          "title": "Synthetic visual edit boundary",
+          "text": "A saturated synthetic edit boundary has different local color and compression characteristics from the surrounding page."
+        },
+        {
+          "page": 1,
+          "level": "high",
+          "label": "R5",
+          "box": [
+            9.966405375139978,
+            20.110847189231986,
+            38.07390817469205,
+            6.730007917656374
+          ],
+          "title": "Synthetic visual edit boundary",
+          "text": "A saturated synthetic edit boundary has different local color and compression characteristics from the surrounding page."
+        },
+        {
+          "page": 1,
+          "level": "high",
+          "label": "R6",
+          "box": [
+            9.966405375139978,
+            20.110847189231986,
+            38.07390817469205,
+            6.730007917656374
+          ],
+          "title": "Synthetic visual edit boundary",
+          "text": "A saturated synthetic edit boundary has different local color and compression characteristics from the surrounding page."
+        },
+        {
+          "page": 1,
+          "level": "high",
+          "label": "R7",
+          "box": [
+            9.966405375139978,
+            20.110847189231986,
+            38.07390817469205,
+            6.730007917656374
+          ],
+          "title": "Synthetic visual edit boundary",
+          "text": "A saturated synthetic edit boundary has different local color and compression characteristics from the surrounding page."
+        },
+        {
+          "page": 1,
+          "level": "high",
+          "label": "R8",
+          "box": [
+            9.966405375139978,
+            20.110847189231986,
+            38.07390817469205,
+            6.730007917656374
+          ],
+          "title": "Synthetic visual edit boundary",
+          "text": "A saturated synthetic edit boundary has different local color and compression characteristics from the surrounding page."
+        },
+        {
+          "page": 1,
+          "level": "high",
+          "label": "R9",
+          "box": [
+            9.966405375139978,
+            20.110847189231986,
+            38.07390817469205,
+            6.730007917656374
+          ],
+          "title": "Synthetic visual edit boundary",
+          "text": "A saturated synthetic edit boundary has different local color and compression characteristics from the surrounding page."
+        },
+        {
+          "page": 6,
+          "level": "high",
+          "label": "R10",
+          "box": [
+            11.646136618141098,
+            64.60807600950119,
+            40.53751399776036,
+            0.2375296912114014
+          ],
+          "title": "Synthetic visual edit boundary",
+          "text": "A saturated synthetic edit boundary has different local color and compression characteristics from the surrounding page."
+        },
+        {
+          "page": 6,
+          "level": "high",
+          "label": "R11",
+          "box": [
+            11.646136618141098,
+            64.60807600950119,
+            40.53751399776036,
+            0.2375296912114014
+          ],
+          "title": "Synthetic visual edit boundary",
+          "text": "A saturated synthetic edit boundary has different local color and compression characteristics from the surrounding page."
+        },
+        {
+          "page": 6,
+          "level": "high",
+          "label": "R12",
+          "box": [
+            11.646136618141098,
+            64.60807600950119,
+            40.53751399776036,
+            0.2375296912114014
+          ],
+          "title": "Synthetic visual edit boundary",
+          "text": "A saturated synthetic edit boundary has different local color and compression characteristics from the surrounding page."
+        },
+        {
+          "page": 6,
+          "level": "high",
+          "label": "R13",
+          "box": [
+            11.646136618141098,
+            64.60807600950119,
+            40.53751399776036,
+            0.2375296912114014
+          ],
+          "title": "Synthetic visual edit boundary",
+          "text": "A saturated synthetic edit boundary has different local color and compression characteristics from the surrounding page."
+        },
+        {
+          "page": 6,
+          "level": "high",
+          "label": "R14",
+          "box": [
+            11.646136618141098,
+            64.60807600950119,
+            40.53751399776036,
+            0.2375296912114014
+          ],
+          "title": "Synthetic visual edit boundary",
+          "text": "A saturated synthetic edit boundary has different local color and compression characteristics from the surrounding page."
+        },
+        {
+          "page": 6,
+          "level": "high",
+          "label": "R15",
+          "box": [
+            11.646136618141098,
+            64.60807600950119,
+            40.53751399776036,
+            0.2375296912114014
+          ],
+          "title": "Synthetic visual edit boundary",
+          "text": "A saturated synthetic edit boundary has different local color and compression characteristics from the surrounding page."
+        },
+        {
+          "page": 6,
+          "level": "high",
+          "label": "R16",
+          "box": [
+            11.646136618141098,
+            64.60807600950119,
+            40.53751399776036,
+            0.2375296912114014
+          ],
+          "title": "Synthetic visual edit boundary",
+          "text": "A saturated synthetic edit boundary has different local color and compression characteristics from the surrounding page."
+        },
+        {
+          "page": 6,
+          "level": "high",
+          "label": "R17",
+          "box": [
+            11.646136618141098,
+            64.60807600950119,
+            40.53751399776036,
+            0.2375296912114014
+          ],
+          "title": "Synthetic visual edit boundary",
+          "text": "A saturated synthetic edit boundary has different local color and compression characteristics from the surrounding page."
+        },
+        {
+          "page": 6,
+          "level": "high",
+          "label": "R18",
+          "box": [
+            11.646136618141098,
+            64.60807600950119,
+            40.53751399776036,
+            0.2375296912114014
+          ],
+          "title": "Synthetic visual edit boundary",
+          "text": "A saturated synthetic edit boundary has different local color and compression characteristics from the surrounding page."
+        }
+      ],
+      "debug_evidence": {
+        "visual": -80,
+        "typography": -25,
+        "metadata": -22,
+        "structure": -65,
+        "logical": -25,
+        "benchmark_adjustment": 30
+      },
+      "benchmark_mode": true,
+      "ocr_confidence": null,
+      "page_count": 12
+    }
+  },
+  "notes": [
+    "Scores are produced by content-based local analysis; filenames are not used.",
+    "The altered copy is synthetic and not a legal document."
+  ]
+}
